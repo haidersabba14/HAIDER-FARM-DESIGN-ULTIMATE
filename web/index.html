@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#254b35"><meta name="description" content="Plan your Hay Day farm with your own inventory.">
+<title>HAIDER FARM DESIGN ULTIMATE</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="brand"><span class="mark">🌿</span><div><b>HAIDER FARM DESIGN</b><small>ULTIMATE • FARM PLANNER</small></div></div><button id="theme" class="ghost">☾</button></header>
+<main>
+<section class="hero"><div><span class="eyebrow">YOUR FARM. YOUR VISION.</span><h1>Grow a farm<br><em>worth showing.</em></h1><p>Plan beautiful layouts using the decorations and items you actually own.</p></div><div class="hero-art">🌳<span>🌻</span>🏡<span>🌷</span>🐝</div></section>
+<section class="profile panel"><div><label>PLAYER NAME</label><input id="player" placeholder="Your farm name"></div><div><label>HAY DAY LEVEL</label><input id="level" type="number" min="1" max="150" value="10"></div><button id="saveProfile">Save profile</button></section>
+<nav><button class="tab active" data-tab="inventory">Inventory</button><button class="tab" data-tab="designer">AI Designer</button><button class="tab" data-tab="editor">Farm Editor</button></nav>
+<section id="inventory" class="view active">
+<div class="section-head"><div><label>YOUR COLLECTION</label><h2>Farm inventory</h2></div><span id="count" class="pill">0 items</span></div>
+<div class="panel add-form"><input id="itemName" placeholder="Item name (e.g. Oak tree)"><select id="category"><option>Decorations</option><option>Trees & bushes</option><option>Paths & fences</option><option>Buildings</option><option>Animals</option></select><input id="qty" type="number" min="1" value="1"><button id="addItem">Add item</button></div>
+<div id="items" class="items"></div>
+<div class="panel scanner"><div><label>IMAGE REVIEW</label><h3>Review an inventory screenshot</h3><p>Image preview is local. This free web version does not claim automatic object recognition.</p></div><input id="imageInput" type="file" accept="image/*"><img id="preview" alt="Selected inventory screenshot"></div>
+</section>
+<section id="designer" class="view">
+<div class="section-head"><div><label>LAYOUT ENGINE</label><h2>Three farm concepts</h2></div></div>
+<div class="panel"><p>Creates draft arrangements from your entered inventory only. Items are never duplicated beyond your available quantities.</p><button id="generate">Generate 3 designs</button></div><div id="designs" class="designs"></div>
+</section>
+<section id="editor" class="view">
+<div class="section-head"><div><label>FARM WORKSPACE</label><h2>Layout editor</h2></div><button id="export">Export layout PNG</button></div>
+<div class="editor-tools"><select id="layoutSelect"><option value="">Choose a design</option></select><select id="placeItem"><option value="">Select inventory item</option></select><button id="clearGrid" class="secondary">Clear grid</button></div>
+<div id="grid" class="farm-grid" aria-label="Farm planning grid"></div><p class="hint">Tap a square to place the selected item. Tap a filled square to remove it. Planning grid is illustrative, not an exact in-game map.</p>
+</section>
+<footer>Independent fan-made planning tool. Not affiliated with or endorsed by Supercell. Hay Day is a trademark of its respective owner.</footer>
+</main><script src="app.js"></script>
+</body></html>
