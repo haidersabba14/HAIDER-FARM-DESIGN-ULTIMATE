@@ -28,7 +28,7 @@ struct RootView: View {
                 NavigationLink { InventoryView() } label: { actionCard("My Inventory", detail: "Manage confirmed items and quantities", icon: "shippingbox") }
                 NavigationLink { ScannerView() } label: { actionCard("Scan Inventory", detail: "Import screenshots and review detected text", icon: "camera") }
                 NavigationLink { LayoutsView() } label: { actionCard("AI Farm Designer", detail: "Generate three offline draft layouts", icon: "sparkles") }
-                NavigationLink { FarmEditorView() } label: { actionCard("Farm Editor", detail: "Place, move, remove and undo grid edits", icon: "square.grid.3x3") }
+                NavigationLink { FarmEditorView() } label: { actionCard("Farm Editor", detail: "Place, move, remove and undo grid edits", icon: "square.grid.3x3") }\n                NavigationLink { FarmStudioView() } label: { actionCard("Advanced Design Studio", detail: "Districts, layers, versions, evaluation and safe commands", icon: "building.2.crop.circle") }
                 Text("Independent planning companion. Not affiliated with or endorsed by Supercell. Does not modify Hay Day.")
                     .font(.footnote).foregroundStyle(.secondary)
             }.padding()
@@ -304,5 +304,187 @@ struct FarmEditorView: View {
     private func layoutCSV(_ layout: FarmLayout) -> String {
         let rows = layout.items.map { "\($0.inventoryName),\($0.category.rawValue),\($0.x),\($0.y)" }
         return (["item,category,x,y"] + rows).joined(separator: "\n")
+    }
+}
+
+
+struct FarmStudioView: View {
+    @EnvironmentObject private var store: FarmStore
+    @State private var layoutID: UUID?
+    @State private var command = ""
+    @State private var preview: FarmCommandPreview?
+    @State private var versionName = "Checkpoint"
+    @State private var templateName = "My Template"
+    @State private var selectedPlacedID: UUID?
+    @State private var selectedDistrict: FarmDistrict = .gardens
+    @State private var selectedLayerID: UUID?
+    @State private var status = ""
+
+    private var layout: FarmLayout? {
+        store.layouts.first(where: { $0.id == (layoutID ?? store.selectedLayout) })
+    }
+
+    var body: some View {
+        Group {
+            if let layout {
+                Form {
+                    Section("Active blueprint") {
+                        Picker("Farm layout", selection: Binding(
+                            get: { layout.id },
+                            set: { layoutID = $0; store.selectLayout($0); preview = nil }
+                        )) {
+                            ForEach(store.layouts) { item in
+                                Text(item.name).tag(item.id)
+                            }
+                        }
+                        Text("\(layout.items.count) placed items • \(layout.freeCells) free cells")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+
+                    Section("Farm Doctor • structural evaluation") {
+                        let report = store.evaluation(for: layout)
+                        HStack {
+                            score("Inventory", report.inventoryCompliance)
+                            score("Space", report.spaceEfficiency)
+                            score("Balance", report.categoryBalance)
+                            score("Spread", report.distribution)
+                        }
+                        Text("Structural score: \(report.overall)/100").font(.headline)
+                        ForEach(report.issues, id: \.self) { Text("Issue: \($0)").font(.caption).foregroundStyle(.orange) }
+                        ForEach(report.suggestions, id: \.self) { Text("Suggestion: \($0)").font(.caption) }
+                        Text("This score uses inventory validation, grid occupancy, category entropy and quadrant distribution. It does not claim to measure beauty or real Hay Day pathfinding.")
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
+
+                    Section("Natural-language design command") {
+                        TextField("Example: استغل المساحة الفارغة", text: $command, axis: .vertical)
+                        Button("Preview change") {
+                            preview = FarmStudioEngine.preview(command: command, layout: layout)
+                            status = preview == nil ? "Command not recognized. No changes made." : ""
+                        }.disabled(command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        if let preview {
+                            Text(preview.description).font(.subheadline)
+                            Text("Affected items: \(preview.affectedCount)").font(.caption).foregroundStyle(.secondary)
+                            Button("Apply change") {
+                                store.applyCommand(preview, to: layout)
+                                self.preview = nil
+                                command = ""
+                                status = "Change applied. Use Undo in the editor to reverse it."
+                            }.disabled(preview.affectedCount == 0)
+                            Button("Cancel preview", role: .cancel) { self.preview = nil }
+                        }
+                        if !status.isEmpty { Text(status).font(.caption).foregroundStyle(.secondary) }
+                    }
+
+                    Section("District assignment") {
+                        if layout.items.isEmpty {
+                            Text("Add items in Farm Editor first.").font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            Picker("Placed item", selection: $selectedPlacedID) {
+                                Text("Choose placed item").tag(Optional<UUID>.none)
+                                ForEach(layout.items) { item in
+                                    Text("\(item.inventoryName) • (\(item.x),\(item.y))").tag(Optional(item.id))
+                                }
+                            }
+                            Picker("District", selection: $selectedDistrict) {
+                                ForEach(FarmDistrict.allCases) { Text($0.rawValue).tag($0) }
+                            }
+                            Button("Assign selected item to district") {
+                                if let id = selectedPlacedID, let item = layout.items.first(where: { $0.id == id }) {
+                                    store.assignDistrict(selectedDistrict, item: item)
+                                    status = "District assignment saved."
+                                }
+                            }.disabled(selectedPlacedID == nil)
+                            ForEach(FarmDistrict.allCases) { district in
+                                let count = layout.items.filter { store.studio.districts[$0.id.uuidString] == district.rawValue }.count
+                                if count > 0 { LabeledContent(district.rawValue, value: "\(count) items") }
+                            }
+                        }
+                    }
+
+                    Section("Professional layers") {
+                        ForEach(store.studio.layers) { layer in
+                            VStack(alignment: .leading) {
+                                Text(layer.name).font(.subheadline)
+                                HStack {
+                                    Toggle("Visible", isOn: Binding(
+                                        get: { layer.isVisible },
+                                        set: { store.setLayerVisibility(layer, visible: $0) }
+                                    ))
+                                    Toggle("Locked", isOn: Binding(
+                                        get: { layer.isLocked },
+                                        set: { store.setLayerLock(layer, locked: $0) }
+                                    ))
+                                }
+                                .font(.caption)
+                            }
+                        }
+                        Text("Layer metadata is saved locally. Hiding/locking currently affects layer settings, not rendering or edit hit-testing in the grid editor.")
+                            .font(.caption2).foregroundStyle(.secondary)
+                    }
+
+                    Section("Versions and templates") {
+                        TextField("Version name", text: $versionName)
+                        Button("Save version snapshot") { store.saveVersion(for: layout, name: versionName) }
+                        TextField("Template name", text: $templateName)
+                        Button("Save as template") { store.saveTemplate(from: layout, name: templateName) }
+                        if !store.studio.versions.isEmpty {
+                            ForEach(store.studio.versions.reversed()) { version in
+                                HStack {
+                                    VStack(alignment: .leading) {
+                                        Text(version.name)
+                                        Text(version.savedAt.formatted(date: .abbreviated, time: .shortened))
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    Button("Restore") { store.restoreVersion(version); layoutID = version.layout.id }
+                                }
+                            }
+                        }
+                        if !store.studio.templates.isEmpty {
+                            ForEach(store.studio.templates) { template in
+                                HStack {
+                                    Text(template.name)
+                                    Spacer()
+                                    Button("Open copy") {
+                                        var copy = template.layout
+                                        copy.id = UUID()
+                                        copy.name += " Copy"
+                                        store.layouts.append(copy)
+                                        store.selectLayout(copy.id)
+                                        layoutID = copy.id
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Section("Design progress") {
+                        LabeledContent("Design XP", value: "\(store.studio.designXP)")
+                        LabeledContent("Recorded edits", value: "\(store.studio.totalEdits)")
+                        if store.studio.versions.count >= 1 {
+                            Label("First version saved", systemImage: "rosette")
+                        }
+                        if store.studio.templates.count >= 1 {
+                            Label("Template creator", systemImage: "rosette")
+                        }
+                    }
+                }
+            } else {
+                ContentUnavailableView("No farm layout", systemImage: "square.grid.3x3",
+                                       description: Text("Generate a layout or open the Farm Editor first."))
+            }
+        }
+        .navigationTitle("Advanced Studio")
+        .onAppear {
+            if layoutID == nil { layoutID = store.selectedLayout ?? store.layouts.first?.id }
+        }
+    }
+
+    private func score(_ title: String, _ value: Int) -> some View {
+        VStack {
+            Text("\(value)").font(.headline.monospacedDigit())
+            Text(title).font(.caption2).foregroundStyle(.secondary)
+        }.frame(maxWidth: .infinity)
     }
 }
