@@ -34,6 +34,7 @@ Independent planning and design companion for Hay Day. Not affiliated with, endo
 - Health check: `GET /health`
 - Safe command interpreter: `POST /v1/design/interpret`
 - Source: `worker/index.js`
+- Default models: Gemini `gemini-3.5-flash-lite` and Groq `openai/gpt-oss-120b`; both can be overridden with optional Worker variables `GEMINI_MODEL` and `GROQ_MODEL`.
 - The Worker validates model output against a strict action/category allow-list. It never executes arbitrary model code and does not store prompts or inventory.
 - A basic per-isolate request throttle is enabled. It is a best-effort throttle, not a durable distributed rate limiter.
 
