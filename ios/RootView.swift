@@ -319,6 +319,9 @@ struct FarmStudioView: View {
     @EnvironmentObject private var store: FarmStore
     @State private var layoutID: UUID?
     @State private var command = ""
+    @State private var aiProvider = "auto"
+    @State private var aiLoading = false
+    @State private var aiExplanation = ""
     @State private var preview: FarmCommandPreview?
     @State private var versionName = "Checkpoint"
     @State private var templateName = "My Template"
@@ -363,12 +366,43 @@ struct FarmStudioView: View {
                             .font(.caption2).foregroundStyle(.secondary)
                     }
 
-                    Section("Natural-language design command") {
+                    Section("AI natural-language design command") {
                         TextField("Example: استغل المساحة الفارغة", text: $command, axis: .vertical)
-                        Button("Preview change") {
+                        Picker("AI provider", selection: $aiProvider) {
+                            Text("Automatic fallback").tag("auto")
+                            Text("Gemini").tag("gemini")
+                            Text("Groq").tag("groq")
+                        }
+                        Button {
+                            Task {
+                                aiLoading = true
+                                defer { aiLoading = false }
+                                do {
+                                    let response = try await FarmAIClient.interpret(
+                                        command: command,
+                                        provider: aiProvider,
+                                        inventory: store.inventory,
+                                        layout: layout
+                                    )
+                                    aiExplanation = response.explanation
+                                    preview = FarmStudioEngine.preview(aiResponse: response, layout: layout)
+                                    status = preview == nil
+                                        ? "AI could not map this request to a supported safe edit. Nothing changed."
+                                        : "Interpreted by \(response.provider ?? "AI"). Review the preview before applying."
+                                } catch {
+                                    status = error.localizedDescription
+                                }
+                            }
+                        } label: {
+                            if aiLoading { ProgressView().frame(maxWidth: .infinity) }
+                            else { Label("Ask AI to interpret", systemImage: "sparkles") }
+                        }.disabled(aiLoading || command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        Button("Use offline command rules") {
                             preview = FarmStudioEngine.preview(command: command, layout: layout)
-                            status = preview == nil ? "Command not recognized. No changes made." : ""
-                        }.disabled(command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            aiExplanation = ""
+                            status = preview == nil ? "Command not recognized. No changes made." : "Offline rule matched. Review before applying."
+                        }.disabled(command.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || aiLoading)
+                        if !aiExplanation.isEmpty { Text(aiExplanation).font(.subheadline) }
                         if let preview {
                             Text(preview.description).font(.subheadline)
                             Text("Affected items: \(preview.affectedCount)").font(.caption).foregroundStyle(.secondary)
@@ -376,10 +410,13 @@ struct FarmStudioView: View {
                                 store.applyCommand(preview, to: layout)
                                 self.preview = nil
                                 command = ""
+                                aiExplanation = ""
                                 status = "Change applied. Use Undo in the editor to reverse it."
                             }.disabled(preview.affectedCount == 0)
                             Button("Cancel preview", role: .cancel) { self.preview = nil }
                         }
+                        Text("AI proposes only a limited set of edits. The local engine validates inventory and grid rules, and the original layout is unchanged until you apply.")
+                            .font(.caption2).foregroundStyle(.secondary)
                         if !status.isEmpty { Text(status).font(.caption).foregroundStyle(.secondary) }
                     }
 
