@@ -232,8 +232,15 @@ struct FarmEditorView: View {
                     ForEach(0..<(layout.width * layout.height), id: \.self) { index in
                         let x = index % layout.width
                         let y = index / layout.width
-                        let placed = layout.items.first(where: { $0.x == x && $0.y == y })
-                        Button { tapCell(layout: layout, x: x, y: y, placed: placed) } label: {
+                        let actualPlaced = layout.items.first(where: { $0.x == x && $0.y == y })
+                        let placed = actualPlaced.flatMap { store.isVisible($0) ? $0 : nil }
+                        Button {
+                            if let actualPlaced, !store.isVisible(actualPlaced) {
+                                message = "This cell is occupied by a hidden layer."
+                            } else {
+                                tapCell(layout: layout, x: x, y: y, placed: placed)
+                            }
+                        } label: {
                             RoundedRectangle(cornerRadius: 4)
                                 .fill(placed == nil ? Color.green.opacity(0.10) : Color.green.opacity(0.55))
                                 .overlay {
@@ -248,11 +255,11 @@ struct FarmEditorView: View {
                 if let selectedID = selectedPlacedID,
                    let placed = layout.items.first(where: { $0.id == selectedID }) {
                     HStack {
-                        Text(placed.inventoryName).font(.subheadline)
+                        Text(placed.inventoryName + (store.isLocked(placed) ? " • Locked" : "")).font(.subheadline)
                         Spacer()
                         Button(role: .destructive) {
                             store.remove(in: layout.id, itemID: placed.id); selectedPlacedID = nil
-                        } label: { Label("Remove", systemImage: "trash") }
+                        } label: { Label("Remove", systemImage: "trash") }.disabled(store.isLocked(placed))
                     }
                 }
                 Picker("Place item", selection: $selectedInventoryID) {
@@ -291,7 +298,7 @@ struct FarmEditorView: View {
         }
         if let placed {
             selectedPlacedID = placed.id
-            message = "Selected \(placed.inventoryName). Tap an empty cell to move it."
+            message = store.isLocked(placed) ? "This item is in a locked layer." : "Selected \(placed.inventoryName). Tap an empty cell to move it."
             return
         }
         guard let selectedID = selectedInventoryID,
@@ -402,6 +409,34 @@ struct FarmStudioView: View {
                         }
                     }
 
+                    Section("Assign item to layer") {
+                        if layout.items.isEmpty {
+                            Text("Place an item in the editor first.").font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            Picker("Placed item", selection: $selectedPlacedID) {
+                                Text("Choose placed item").tag(Optional<UUID>.none)
+                                ForEach(layout.items) { item in
+                                    Text(item.inventoryName).tag(Optional(item.id))
+                                }
+                            }
+                            Picker("Target layer", selection: $selectedLayerID) {
+                                Text("Choose layer").tag(Optional<UUID>.none)
+                                ForEach(store.studio.layers) { layer in
+                                    Text(layer.name + (layer.isLocked ? " (Locked)" : "")).tag(Optional(layer.id))
+                                }
+                            }
+                            Button("Assign item to layer") {
+                                if let itemID = selectedPlacedID,
+                                   let layerID = selectedLayerID,
+                                   let item = layout.items.first(where: { $0.id == itemID }),
+                                   let layer = store.studio.layers.first(where: { $0.id == layerID }) {
+                                    store.assignLayer(layer, item: item)
+                                    status = "Layer assignment saved."
+                                }
+                            }.disabled(selectedPlacedID == nil || selectedLayerID == nil)
+                        }
+                    }
+
                     Section("Professional layers") {
                         ForEach(store.studio.layers) { layer in
                             VStack(alignment: .leading) {
@@ -419,7 +454,7 @@ struct FarmStudioView: View {
                                 .font(.caption)
                             }
                         }
-                        Text("Layer metadata is saved locally. Hiding/locking currently affects layer settings, not rendering or edit hit-testing in the grid editor.")
+                        Text("Hidden layers disappear from the grid. Locked layers cannot be moved or removed. Layer assignment and visibility are saved locally.")
                             .font(.caption2).foregroundStyle(.secondary)
                     }
 
