@@ -1,6 +1,29 @@
 import Foundation
 
 enum FarmStudioEngine {
+    static func preview(aiResponse: FarmAICommandResponse, layout: FarmLayout) -> FarmCommandPreview? {
+        switch aiResponse.action {
+        case .removeCategory:
+            guard let category = aiResponse.category else { return nil }
+            let count = layout.items.filter { $0.category == category }.count
+            guard count > 0 else { return nil }
+            return FarmCommandPreview(description: aiResponse.explanation, affectedCount: count, action: .removeCategory(category))
+        case .moveCategory:
+            guard let category = aiResponse.category else { return nil }
+            let count = layout.items.filter { $0.category == category }.count
+            guard count > 0 else { return nil }
+            return FarmCommandPreview(description: aiResponse.explanation, affectedCount: count, action: .moveCategory(category, x: 0, y: 0))
+        case .symmetry:
+            guard !layout.items.isEmpty else { return nil }
+            return FarmCommandPreview(description: aiResponse.explanation, affectedCount: layout.items.count, action: .arrangeSymmetrically)
+        case .compact:
+            guard !layout.items.isEmpty else { return nil }
+            return FarmCommandPreview(description: aiResponse.explanation, affectedCount: layout.items.count, action: .compact)
+        case .unsupported:
+            return nil
+        }
+    }
+
     static func evaluate(_ layout: FarmLayout, inventory: [FarmItem]) -> FarmEvaluation {
         let errors = FarmPlanner.validate(layout, against: inventory)
         let used = layout.items.count
