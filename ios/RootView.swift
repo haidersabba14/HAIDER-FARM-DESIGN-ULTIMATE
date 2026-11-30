@@ -275,7 +275,7 @@ struct FarmEditorView: View {
     }
 
     private func remaining(_ item: FarmItem, layout: FarmLayout) -> Int {
-        max(0, item.quantity - layout.items.filter { $0.inventoryName == item.name }.count)
+        max(0, item.quantity - layout.items.filter { $0.inventoryName == item.name && $0.category == item.category }.count)
     }
     private func tapCell(layout: FarmLayout, x: Int, y: Int, placed: PlacedItem?) {
         if let selectedID = selectedPlacedID {
