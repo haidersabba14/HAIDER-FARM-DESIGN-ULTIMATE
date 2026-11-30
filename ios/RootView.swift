@@ -322,6 +322,7 @@ struct FarmStudioView: View {
     @State private var aiProvider = "auto"
     @State private var aiLoading = false
     @State private var aiExplanation = ""
+    @State private var aiGatewayStatus = ""
     @State private var preview: FarmCommandPreview?
     @State private var versionName = "Checkpoint"
     @State private var templateName = "My Template"
@@ -367,6 +368,15 @@ struct FarmStudioView: View {
                     }
 
                     Section("AI natural-language design command") {
+                        Button("Check AI gateway setup") {
+                            Task {
+                                do {
+                                    let health = try await FarmAIClient.health()
+                                    aiGatewayStatus = "Gemini: \(health.providers.gemini ? "ready" : "key missing") • Groq: \(health.providers.groq ? "ready" : "key missing")"
+                                } catch { aiGatewayStatus = error.localizedDescription }
+                            }
+                        }
+                        if !aiGatewayStatus.isEmpty { Text(aiGatewayStatus).font(.caption).foregroundStyle(.secondary) }
                         TextField("Example: استغل المساحة الفارغة", text: $command, axis: .vertical)
                         Picker("AI provider", selection: $aiProvider) {
                             Text("Automatic fallback").tag("auto")
