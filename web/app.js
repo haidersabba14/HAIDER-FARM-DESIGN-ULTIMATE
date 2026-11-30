@@ -27,9 +27,22 @@ $('#aiInterpret').onclick=async()=>{
   $('#aiInterpret').disabled=true;aiApply.disabled=true;pendingAI=null;aiResult.textContent='AI is interpreting your request…';
   try{
     const payload={command,provider:$('#aiProvider').value,inventory:inventory.map(x=>({name:x.name,category:x.category,quantity:x.qty})),layout:{width:12,height:12,items:placed.map((x,i)=>x?({name:x.name,category:x.category,x:i%12,y:Math.floor(i/12)}):null).filter(Boolean)}};
-    const response=await fetch(FARM_AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-    const data=await response.json();
-    if(!response.ok)throw new Error(data.message||data.error||'AI request failed (HTTP '+response.status+')');
+    let data;
+    if(payload.provider==='puter'){
+      if(!window.puter?.ai?.chat)throw new Error('Puter.js did not load. Check your internet connection and reload.');
+      const prompt=['You interpret commands for an independent Hay Day farm planner. Return ONLY JSON with action, category, explanation.','Allowed actions: remove_category, move_category, symmetry, compact, unsupported.','Allowed categories exactly: Decorations, Trees & bushes, Paths & fences, Buildings, Animals.','Only remove/move categories currently present in placed items. Use symmetry for mirror requests and compact for space-saving. For creating new objects, screenshot recognition, water, bridges, roads, 3D previews or unsupported edits, return unsupported.','Never invent items, quantities or placements. This endpoint only interprets a safe action. Ambiguous requests => unsupported.','Command: '+command,'Inventory: '+JSON.stringify(payload.inventory),'Placed layout: '+JSON.stringify(payload.layout)].join('\\n');
+      const result=await puter.ai.chat(prompt,{model:'gpt-5.4-nano',temperature:0.1,max_tokens:300});
+      const content=typeof result==='string'?result:result?.message?.content;
+      if(!content)throw new Error('Puter returned an empty response.');
+      const cleaned=String(content).trim().replace(/^\x60{3}(?:json)?/i,'').replace(/\x60{3}$/i,'').trim();
+      const first=cleaned.indexOf('{'),last=cleaned.lastIndexOf('}');
+      if(first<0||last<=first)throw new Error('Puter did not return a valid action.');
+      data=JSON.parse(cleaned.slice(first,last+1));data.provider='Puter';
+    }else{
+      const response=await fetch(FARM_AI_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      data=await response.json();
+      if(!response.ok)throw new Error(data.message||data.error||'AI request failed (HTTP '+response.status+')');
+    }
     const count=placed.filter(x=>x&&(data.category?x.category===data.category:true)).length;
     if(data.action==='unsupported'||!['remove_category','move_category','symmetry','compact'].includes(data.action))throw new Error(data.explanation||'This request is not supported by the current editor.');
     if((data.action==='remove_category'||data.action==='move_category')&&count===0)throw new Error('No placed items match the requested category.');
