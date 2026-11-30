@@ -1,11 +1,6 @@
 name: Deploy web app to GitHub Pages
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "web/**"
-      - ".github/workflows/deploy-web.yml"
 permissions:
   contents: read
   pages: write
