@@ -16,6 +16,13 @@ jobs:
         run: brew install xcodegen
       - name: Generate Xcode project
         run: xcodegen generate
+      - name: Run farm engine unit tests
+        run: |
+          xcodebuild test -project HAIDERFarmDesign.xcodeproj \
+            -scheme HAIDERFarmDesign \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            CODE_SIGNING_ALLOWED=NO
+
       - name: Build unsigned iOS app
         run: |
           xcodebuild -project HAIDERFarmDesign.xcodeproj             -scheme HAIDERFarmDesign             -configuration Release             -sdk iphoneos             -derivedDataPath build             CODE_SIGNING_ALLOWED=NO             build
