@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#254b35"><meta name="description" content="Plan your Hay Day farm with your own inventory.">
-<title>HAIDER FARM DESIGN ULTIMATE</title><link rel="stylesheet" href="style.css">
+<title>HAIDER FARM DESIGN ULTIMATE</title><link rel="stylesheet" href="style.css">\n<script src="https://js.puter.com/v2/"></script>
 </head>
 <body>
 <header><div class="brand"><span class="mark">🌿</span><div><b>HAIDER FARM DESIGN</b><small>ULTIMATE • FARM PLANNER</small></div></div><button id="theme" class="ghost">☾</button></header>
@@ -20,7 +20,7 @@
 <section id="designer" class="view">
 <div class="section-head"><div><label>LAYOUT ENGINE</label><h2>Three farm concepts</h2></div></div>
 <div class="panel"><p>Creates draft arrangements from your entered inventory only. Items are never duplicated beyond your available quantities.</p><button id="generate">Generate 3 designs</button></div>
-<div class="panel ai-panel"><label>AI DESIGN ASSISTANT</label><h3>Describe the change you want</h3><textarea id="aiCommand" rows="3" placeholder="Example: Make the layout symmetrical or remove all fences"></textarea><div class="ai-controls"><select id="aiProvider"><option value="auto">Automatic provider fallback</option><option value="gemini">Gemini</option><option value="groq">Groq</option></select><button id="aiInterpret">Interpret with AI</button></div><p id="aiResult" class="hint" aria-live="polite">AI suggestions are previewed first. Nothing changes until you apply them.</p><button id="aiApply" disabled>Apply proposed change</button></div>
+<div class="panel ai-panel"><label>AI DESIGN ASSISTANT</label><h3>Describe the change you want</h3><textarea id="aiCommand" rows="3" placeholder="Example: Make the layout symmetrical or remove all fences"></textarea><div class="ai-controls"><select id="aiProvider"><option value="puter">Puter (browser, user-pays)</option><option value="auto">Cloudflare gateway (Gemini/Groq)</option><option value="gemini">Gemini key</option><option value="groq">Groq key</option></select><button id="aiInterpret">Interpret with AI</button></div><p id="aiResult" class="hint" aria-live="polite">AI suggestions are previewed first. Nothing changes until you apply them.</p><button id="aiApply" disabled>Apply proposed change</button></div>
 <div id="designs" class="designs"></div>
 </section>
 <section id="editor" class="view">
