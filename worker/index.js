@@ -6,6 +6,7 @@ const corsHeaders = {
 
 const categories = ["Decorations", "Trees & bushes", "Paths & fences", "Buildings", "Animals"];
 const actions = ["remove_category", "move_category", "symmetry", "compact", "unsupported"];
+const requestWindows = new Map();
 
 function cors(request) {
   const origin = request.headers.get("Origin") || "";
@@ -66,6 +67,18 @@ function buildPrompt(input) {
   ].join("\n");
 }
 
+async function callWorkersAI(env, prompt) {
+  const result = await env.AI.run("@cf/meta/llama-3.3-70b-instruct-fp8-fast", {
+    messages: [
+      { role: "system", content: "Return valid JSON only. Follow the allowed action and category schema in the prompt." },
+      { role: "user", content: prompt },
+    ],
+    max_tokens: 256,
+    temperature: 0.1,
+  });
+  return parseModelJSON(result.response || result.output_text || result.output);
+}
+
 async function callGemini(env, prompt, signal) {
   const model = env.GEMINI_MODEL || "gemini-2.5-flash";
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model)
@@ -116,6 +129,7 @@ export default {
         ok: true,
         service: "HAIDER FARM DESIGN AI Gateway",
         providers: {
+          workersAI: Boolean(env.AI),
           gemini: Boolean(env.GEMINI_API_KEY),
           groq: Boolean(env.GROQ_API_KEY),
           puter: false,
@@ -135,16 +149,29 @@ export default {
     if (typeof input.command !== "string" || !input.command.trim() || input.command.length > 1000) {
       return json({ error: "A command between 1 and 1000 characters is required" }, 400, headers);
     }
-    if (!env.GEMINI_API_KEY && !env.GROQ_API_KEY) {
-      return json({ error: "AI_NOT_CONFIGURED", message: "Add GEMINI_API_KEY or GROQ_API_KEY as Worker secrets." }, 503, headers);
+    const clientIP = request.headers.get("CF-Connecting-IP") || "unknown";
+    const now = Date.now();
+    const window = requestWindows.get(clientIP) || { started: now, count: 0 };
+    if (now - window.started > 60000) { window.started = now; window.count = 0; }
+    window.count += 1;
+    requestWindows.set(clientIP, window);
+    if (window.count > 12) return json({ error: "RATE_LIMITED", message: "Too many requests. Wait one minute and retry." }, 429, headers);
+    if (!env.AI && !env.GEMINI_API_KEY && !env.GROQ_API_KEY) {
+      return json({ error: "AI_NOT_CONFIGURED", message: "Enable the Workers AI binding or add a provider secret." }, 503, headers);
     }
     const prompt = buildPrompt(input);
-    const requested = input.provider === "gemini" || input.provider === "groq" ? input.provider : "auto";
+    const requested = ["workers_ai", "gemini", "groq"].includes(input.provider) ? input.provider : "auto";
     const providers = requested === "auto"
-      ? ["gemini", "groq"]
+      ? ["workers_ai", "gemini", "groq"]
       : [requested];
     const errors = [];
     for (const provider of providers) {
+      if (provider === "workers_ai" && env.AI) {
+        try {
+          const result = validateResult(await callWorkersAI(env, prompt));
+          return json({ ...result, provider: "workers_ai" }, 200, headers);
+        } catch (error) { errors.push(String(error.message || error)); }
+      }
       if (provider === "gemini" && env.GEMINI_API_KEY) {
         try {
           const result = validateResult(await callGemini(env, prompt, request.signal));
