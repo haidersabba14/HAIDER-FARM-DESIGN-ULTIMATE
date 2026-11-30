@@ -148,6 +148,12 @@ export default {
     }
     const prompt = buildPrompt(input);
     const requested = ["gemini", "groq"].includes(input.provider) ? input.provider : "auto";
+    if (requested === "gemini" && !env.GEMINI_API_KEY) {
+      return json({ error: "PROVIDER_NOT_CONFIGURED", message: "Add GEMINI_API_KEY as a Worker secret or choose automatic fallback." }, 503, headers);
+    }
+    if (requested === "groq" && !env.GROQ_API_KEY) {
+      return json({ error: "PROVIDER_NOT_CONFIGURED", message: "Add GROQ_API_KEY as a Worker secret or choose automatic fallback." }, 503, headers);
+    }
     const providers = requested === "auto"
       ? ["gemini", "groq"]
       : [requested];
