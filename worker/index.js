@@ -68,7 +68,7 @@ function buildPrompt(input) {
 }
 
 async function callGemini(env, prompt, signal) {
-  const model = env.GEMINI_MODEL || "gemini-2.5-flash";
+  const model = env.GEMINI_MODEL || "gemini-3.5-flash-lite";
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model)
     + ":generateContent?key=" + encodeURIComponent(env.GEMINI_API_KEY);
   const response = await fetch(url, {
@@ -87,7 +87,7 @@ async function callGemini(env, prompt, signal) {
 }
 
 async function callGroq(env, prompt, signal) {
-  const model = env.GROQ_MODEL || "llama-3.3-70b-versatile";
+  const model = env.GROQ_MODEL || "openai/gpt-oss-120b";
   const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + env.GROQ_API_KEY },
