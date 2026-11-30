@@ -1,10 +1,15 @@
 name: Build iOS IPA
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - "ios/**"
+      - "iosTests/**"
       - "project.yml"
       - ".github/workflows/build-ipa.yml"
 jobs:
