@@ -1,0 +1,25 @@
+name: HAIDERFarmDesign
+options:
+  bundleIdPrefix: com.haidersabba
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    PRODUCT_BUNDLE_IDENTIFIER: com.haidersabba.farmdesign
+    TARGETED_DEVICE_FAMILY: "1"
+    INFOPLIST_KEY_CFBundleDisplayName: "Haider Farm Design"
+    INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Choose farm and inventory screenshots to review them in your private inventory."
+    INFOPLIST_KEY_NSCameraUsageDescription: "Capture your farm and inventory for review."
+    GENERATE_INFOPLIST_FILE: YES
+targets:
+  HAIDERFarmDesign:
+    type: application
+    platform: iOS
+    sources:
+      - path: ios
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.haidersabba.farmdesign
+        INFOPLIST_KEY_UIUserInterfaceStyle: Automatic
+        CODE_SIGNING_ALLOWED: NO
