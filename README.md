@@ -25,6 +25,42 @@ Independent planning and design companion for Hay Day. Not affiliated with, endo
 - GitHub Actions runs the unit-test scheme before building the unsigned IPA.
 - Build output is unsigned. A standard iPhone requires valid signing and provisioning before installation.
 
+
+## AI provider integration
+
+### Deployed Cloudflare Worker
+- Worker: `haider-farm-design-ai`
+- Endpoint: `https://haider-farm-design-ai.haider-sabba.workers.dev`
+- Health check: `GET /health`
+- Safe command interpreter: `POST /v1/design/interpret`
+- Source: `worker/index.js`
+- The Worker validates model output against a strict action/category allow-list. It never executes arbitrary model code and does not store prompts or inventory.
+- A basic per-isolate request throttle is enabled. It is a best-effort throttle, not a durable distributed rate limiter.
+
+### Website AI
+- The website loads Puter.js and can use the browser-only Puter provider without a developer API key.
+- Puter uses a user-pays model: each user may need to authenticate and their AI usage is covered by their Puter account/usage terms. It is not a promise of unlimited free inference.
+- The website applies only the supported local edit actions after the user explicitly presses Apply.
+
+### Native iOS AI gateway
+The iOS app calls the Cloudflare Worker. To activate a provider, create your own key and add it as a Worker secret in Cloudflare Dashboard:
+
+1. Open **Workers & Pages** and select `haider-farm-design-ai`.
+2. Open **Settings → Variables and Secrets**.
+3. Add `GEMINI_API_KEY` with a key created in Google AI Studio, or `GROQ_API_KEY` with a key created in Groq Console.
+4. Save and redeploy/restart the Worker if the dashboard requests it.
+5. Open `/health` and confirm at least one provider reports `true`.
+
+Never paste API keys into the GitHub repository, iOS source, web JavaScript, or public chat. The repository containing free API provider links does not provide transferable API keys.
+
+Provider registration:
+- Google AI Studio: https://aistudio.google.com/
+- Groq Console: https://console.groq.com/
+
+The Worker is deployed, but no third-party provider secret was supplied or copied from another user's public code. Until you add your own Gemini or Groq secret, native iOS AI requests return `AI_NOT_CONFIGURED`. The website's Puter option is separate and does not depend on those secrets.
+
+Pollinations is not enabled. Its current API documentation requires a secret key or a user-authorized Pollinations Pay flow for generation requests; an old "no auth" entry in a free-API list should not be treated as current credentials.
+
 ## Accuracy and known limitations
 
 The scanner currently extracts visible text. It does **not** yet classify Hay Day decorations, trees, fences, buildings, or count objects. OCR confidence is text-reading confidence, not object-identification confidence. Inventory still needs player confirmation.
