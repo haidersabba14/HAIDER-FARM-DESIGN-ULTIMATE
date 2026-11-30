@@ -18,12 +18,13 @@ struct FarmItem: Identifiable, Codable, Equatable {
 
 struct PlacedItem: Identifiable, Codable, Equatable {
     var id = UUID()
-    var name: String
+    var inventoryName: String
+    var category: FarmCategory
     var x: Int
     var y: Int
 }
 
-struct FarmLayout: Identifiable, Codable {
+struct FarmLayout: Identifiable, Codable, Equatable {
     var id = UUID()
     var name: String
     var style: String
@@ -31,4 +32,15 @@ struct FarmLayout: Identifiable, Codable {
     var height: Int
     var items: [PlacedItem]
     var createdAt = Date()
+
+    var usedCells: Int { items.count }
+    var totalCells: Int { width * height }
+    var freeCells: Int { max(0, totalCells - usedCells) }
+}
+
+struct ScanCandidate: Identifiable, Equatable {
+    var id = UUID()
+    var text: String
+    var confidence: Double
+    var confirmed = false
 }
