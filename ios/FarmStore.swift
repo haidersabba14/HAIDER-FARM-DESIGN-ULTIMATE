@@ -66,7 +66,7 @@ final class FarmStore: ObservableObject {
               let index = layouts.firstIndex(where: { $0.id == layoutID }),
               (0..<layouts[index].width).contains(x), (0..<layouts[index].height).contains(y),
               !layouts[index].items.contains(where: { $0.x == x && $0.y == y }) else { return false }
-        let used = layouts[index].items.filter { $0.inventoryName == inventoryItem.name }.count
+        let used = layouts[index].items.filter { $0.inventoryName == inventoryItem.name && $0.category == inventoryItem.category }.count
         guard used < inventoryItem.quantity else { return false }
         checkpoint(layouts[index])
         layouts[index].items.append(PlacedItem(inventoryName: inventoryItem.name, category: inventoryItem.category, x: x, y: y))
