@@ -61,9 +61,13 @@ enum FarmPlanner {
             let key = "\(item.x),\(item.y)"
             if !coordinates.insert(key).inserted { errors.append("Overlapping items at \(key)") }
         }
-        let counts = Dictionary(grouping: layout.items, by: \.inventoryName).mapValues { $0.count }
-        for (name, used) in counts {
-            let available = inventory.first(where: { $0.name == name })?.quantity ?? 0
+        let counts = Dictionary(grouping: layout.items, by: { "\($0.category.rawValue)|\($0.inventoryName)" }).mapValues { $0.count }
+        for (key, used) in counts {
+            let parts = key.split(separator: "|", maxSplits: 1).map(String.init)
+            guard parts.count == 2,
+                  let category = FarmCategory(rawValue: parts[0]) else { continue }
+            let name = parts[1]
+            let available = inventory.first(where: { $0.name == name && $0.category == category })?.quantity ?? 0
             if used > available { errors.append("\(name): uses \(used), inventory has \(available)") }
         }
         if layout.items.count > layout.width * layout.height { errors.append("Layout exceeds grid capacity") }
