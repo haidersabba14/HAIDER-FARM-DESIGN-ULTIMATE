@@ -23,3 +23,15 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.haidersabba.farmdesign
         INFOPLIST_KEY_UIUserInterfaceStyle: Automatic
         CODE_SIGNING_ALLOWED: NO
+
+  HAIDERFarmDesignTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: iosTests
+    dependencies:
+      - target: HAIDERFarmDesign
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.haidersabba.farmdesign.tests
+        GENERATE_INFOPLIST_FILE: YES
