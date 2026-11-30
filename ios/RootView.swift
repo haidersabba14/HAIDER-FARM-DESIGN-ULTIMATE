@@ -115,7 +115,7 @@ struct ScannerView: View {
     var body: some View {
         Form {
             PhotosPicker(selection: $photo, matching: .images) { Label("Choose farm or inventory screenshot", systemImage: "photo") }
-                .onChange(of: photo) { _, item in Task { if let data = try? await item?.loadTransferable(type: Data.self), let ui = UIImage(data: data) { image = ui; recognize(ui) } } }
+                .onChange(of: photo) { item in Task { if let data = try? await item?.loadTransferable(type: Data.self), let ui = UIImage(data: data) { image = ui; recognize(ui) } } }
             if let image { Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 240) }
             Section("Vision text recognition") { Text(recognized).font(.callout) }
             Text("This version does not claim to identify Hay Day decorations or count them automatically. Add confirmed items in My Inventory.")
