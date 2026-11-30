@@ -78,6 +78,9 @@ final class FarmStore: ObservableObject {
     }
 
     func move(in layoutID: UUID, itemID: UUID, toX x: Int, y: Int) -> Bool {
+        guard let existingLayout = layouts.first(where: { $0.id == layoutID }),
+              let movingItem = existingLayout.items.first(where: { $0.id == itemID }),
+              !isLocked(movingItem) else { return false }
         guard let index = layouts.firstIndex(where: { $0.id == layoutID }),
               (0..<layouts[index].width).contains(x), (0..<layouts[index].height).contains(y),
               !layouts[index].items.contains(where: { $0.x == x && $0.y == y }),
@@ -88,6 +91,9 @@ final class FarmStore: ObservableObject {
     }
 
     func remove(in layoutID: UUID, itemID: UUID) {
+        guard let existingLayout = layouts.first(where: { $0.id == layoutID }),
+              let removingItem = existingLayout.items.first(where: { $0.id == itemID }),
+              !isLocked(removingItem) else { return }
         guard let index = layouts.firstIndex(where: { $0.id == layoutID }),
               layouts[index].items.contains(where: { $0.id == itemID }) else { return }
         checkpoint(layouts[index])
@@ -162,6 +168,21 @@ final class FarmStore: ObservableObject {
         guard !layer.isLocked else { return }
         studio.layerAssignments[item.id.uuidString] = layer.id.uuidString
     }
+
+    func layer(for item: PlacedItem) -> FarmLayer? {
+        if let assignedID = studio.layerAssignments[item.id.uuidString],
+           let assigned = studio.layers.first(where: { $0.id.uuidString == assignedID }) { return assigned }
+        let preferredName: String
+        switch item.category {
+        case .building, .animal: preferredName = "Buildings"
+        case .tree, .decoration: preferredName = "Trees and Gardens"
+        case .path: preferredName = "Paths and Decorations"
+        }
+        return studio.layers.first(where: { $0.name == preferredName }) ?? studio.layers.first
+    }
+
+    func isVisible(_ item: PlacedItem) -> Bool { layer(for: item)?.isVisible ?? true }
+    func isLocked(_ item: PlacedItem) -> Bool { layer(for: item)?.isLocked ?? false }
 
     func updatePreferences(_ preferences: FarmDesignPreferences) {
         studio.preferences = preferences
