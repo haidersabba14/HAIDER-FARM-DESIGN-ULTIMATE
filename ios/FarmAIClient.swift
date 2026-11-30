@@ -38,6 +38,17 @@ private struct FarmAIRequest: Encodable {
     let layout: LayoutEntry
 }
 
+struct FarmAIHealthResponse: Decodable {
+    struct Providers: Decodable {
+        let gemini: Bool
+        let groq: Bool
+        let puter: Bool
+        let pollinations: Bool
+    }
+    let ok: Bool
+    let providers: Providers
+}
+
 enum FarmAIClientError: LocalizedError {
     case invalidResponse
     case server(String)
@@ -52,6 +63,18 @@ enum FarmAIClientError: LocalizedError {
 
 enum FarmAIClient {
     static let endpoint = URL(string: "https://haider-farm-design-ai.haider-sabba.workers.dev/v1/design/interpret")!
+
+    static func health() async throws -> FarmAIHealthResponse {
+        let url = endpoint.deletingLastPathComponent().appendingPathComponent("health")
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.timeoutInterval = 15
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw FarmAIClientError.server("Could not reach the AI gateway.")
+        }
+        return try JSONDecoder().decode(FarmAIHealthResponse.self, from: data)
+    }
 
     static func interpret(command: String, provider: String, inventory: [FarmItem], layout: FarmLayout) async throws -> FarmAICommandResponse {
         let requestBody = FarmAIRequest(
