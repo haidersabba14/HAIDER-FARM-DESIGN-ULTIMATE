@@ -28,7 +28,8 @@ struct RootView: View {
                 NavigationLink { InventoryView() } label: { actionCard("My Inventory", detail: "Manage confirmed items and quantities", icon: "shippingbox") }
                 NavigationLink { ScannerView() } label: { actionCard("Scan Inventory", detail: "Import screenshots and review detected text", icon: "camera") }
                 NavigationLink { LayoutsView() } label: { actionCard("AI Farm Designer", detail: "Generate three offline draft layouts", icon: "sparkles") }
-                NavigationLink { FarmEditorView() } label: { actionCard("Farm Editor", detail: "Place, move, remove and undo grid edits", icon: "square.grid.3x3") }\n                NavigationLink { FarmStudioView() } label: { actionCard("Advanced Design Studio", detail: "Districts, layers, versions, evaluation and safe commands", icon: "building.2.crop.circle") }
+                NavigationLink { FarmEditorView() } label: { actionCard("Farm Editor", detail: "Place, move, remove and undo grid edits", icon: "square.grid.3x3") }
+                NavigationLink { FarmStudioView() } label: { actionCard("Advanced Design Studio", detail: "Districts, layers, versions, evaluation and safe commands", icon: "building.2.crop.circle") }
                 Text("Independent planning companion. Not affiliated with or endorsed by Supercell. Does not modify Hay Day.")
                     .font(.footnote).foregroundStyle(.secondary)
             }.padding()
@@ -310,7 +311,8 @@ struct FarmEditorView: View {
     }
     private func layoutCSV(_ layout: FarmLayout) -> String {
         let rows = layout.items.map { "\($0.inventoryName),\($0.category.rawValue),\($0.x),\($0.y)" }
-        return (["item,category,x,y"] + rows).joined(separator: "\n")
+        return (["item,category,x,y"] + rows).joined(separator: "
+")
     }
 }
 
