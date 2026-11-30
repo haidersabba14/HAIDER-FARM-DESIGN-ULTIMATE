@@ -1,42 +1,48 @@
 # HAIDER FARM DESIGN ULTIMATE
 
-An independent farm-planning companion for Hay Day. It is not affiliated with, endorsed by, or connected to Supercell.
+Independent planning and design companion for Hay Day. Not affiliated with, endorsed by, or connected to Supercell.
 
-## Implemented in the current iOS stage
+## Current implemented iOS capabilities
 
-- Native SwiftUI onboarding with player name and level.
+### Existing core
+- SwiftUI onboarding with player name and level.
 - Local inventory entry, category assignment, quantity editing, search, and CSV export.
-- Photo-library screenshot import and Apple Vision text extraction with per-line OCR confidence.
-- Three deterministic offline layout drafts generated only from player-entered inventory.
+- Photo-library screenshot import and Apple Vision OCR with per-line text confidence.
+- Three deterministic offline layout drafts based on player-confirmed inventory.
 - Inventory quantity, grid bounds, and cell-overlap validation.
-- Interactive 12×12 planning editor: place items, select and move items, remove items, undo/redo, and export layout coordinates.
-- Local persistence with UserDefaults.
+- Interactive planning grid with place, select, move, remove, undo/redo, and CSV export.
 
-## Accuracy and scope limits
+### Advanced Design Studio
+- Farm Doctor structural report with reproducible metrics: inventory compliance, grid occupancy efficiency, category entropy, and quadrant distribution. It does not pretend to measure subjective beauty or game-native pathfinding.
+- Preview-before-apply text commands for removing paths/fences, horizontal symmetry, compacting current items, and moving a selected category to an available planning region. Commands modify only the draft after the user presses Apply.
+- Farm districts: assign each placed item to a named district; assignments are stored locally.
+- Professional layers: assign items to layers, hide/show layers in the editor, and lock/unlock layers. Locked items cannot be moved or removed.
+- Version snapshots and restore, saved templates, and template duplication.
+- Local design XP and simple achievements derived from saved versions/templates.
 
-The scanner currently extracts visible text. It does **not** yet recognize Hay Day object classes (decorations, trees, fences, buildings), reliably count sprites, or verify item unlock levels. OCR confidence describes text recognition confidence only, not the correctness of an item identity. Players must confirm inventory entries manually.
+### Tests and build
+- XCTest coverage for planner inventory limits, invalid coordinates, overlapping cells, command preview/apply behavior, compaction identity preservation, and deterministic evaluation.
+- GitHub Actions runs the unit-test scheme before building the unsigned IPA.
+- Build output is unsigned. A standard iPhone requires valid signing and provisioning before installation.
 
-The planner is a deterministic offline layout generator, not a trained AI model. It respects entered quantities and grid capacity, but its 12×12 planning grid is not a verified reproduction of Hay Day's actual farm tile geometry. Drafts are planning suggestions and are not guaranteed to be directly executable in-game.
+## Accuracy and known limitations
 
-The editor currently supports placing, selecting, moving, removing, undo/redo, validation, and CSV export. Multi-select, rotation, group movement, real-game tile calibration, and automatic game modification are not implemented.
+The scanner currently extracts visible text. It does **not** yet classify Hay Day decorations, trees, fences, buildings, or count objects. OCR confidence is text-reading confidence, not object-identification confidence. Inventory still needs player confirmation.
 
-No connection is made to Hay Day servers, and the app does not modify the game.
+The planner and command engine are deterministic local algorithms, not a trained AI model. The planning grid is a generic 12×12 canvas, not verified Hay Day tile geometry. Layout previews are not guaranteed to be directly executable in-game.
 
-## Build iOS
+Layer assignments are local planning metadata. Districts are labels assigned to items; they are not yet independent movable/resizable zone objects. Templates save layout snapshots. Version history is created when the user explicitly saves a snapshot; automatic full edit timeline and arbitrary point-in-time restore are not implemented.
 
-The GitHub Actions workflow generates the Xcode project with XcodeGen, builds an unsigned iOS app, and packages it as an IPA artifact. An unsigned IPA is **not directly installable** on a standard iPhone. Installation requires valid signing and provisioning.
+Not yet implemented: object-recognition model/dataset, reliable screenshot-to-layout reconstruction, game-calibrated map geometry, true landscape/water/bridge generation, multi-selection/group transforms, rotation, seasonal 3D/lighting preview, visual color matching, full Arabic RTL localization, community backend, moderation, marketplace, account sync, and remote AI chat. These require additional validated datasets, significant editor work, or a secure backend. No fake UI claims these are live.
 
-## Web
+No connection is made to Hay Day servers and the app does not modify the game.
 
-The static web app lives in `web/`. Cloudflare Pages project: `haider-farm-design`, connected to this repository's `main` branch with the web root directory set to `/web`.
+## Cloudflare Pages website
 
-## Local-first and free operation
+The static website is in `web/`. Cloudflare Pages project: `haider-farm-design`, with repository `main` and build output directory `web`. Current advanced iOS studio functionality is not yet mirrored into the website.
 
-Implemented features run locally. No API key, paid AI provider, or user account is required. GitHub-hosted build minutes remain subject to GitHub plan quotas and policies.
+## Privacy and cost
 
-## Planned phases
+Current implemented functions run locally. No paid AI API or user account is required. Do not add API secrets to the app. Optional cloud AI, sync, community, uploads, comments, and moderation require a backend with authentication, abuse controls, privacy rules, and server-side secrets.
 
-1. Core inventory, planner, and editor (current implementation).
-2. Image classification using a validated Hay Day item dataset, multi-image inventory review, and calibrated farm photo analysis.
-3. More advanced editor tools, design comparisons, step-by-step placement guide, and localization.
-4. Optional secure account sync and community backend, only after privacy and moderation design.
+GitHub-hosted build minutes and Cloudflare usage remain subject to their current plan quotas and policies.
