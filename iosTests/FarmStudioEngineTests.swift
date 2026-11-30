@@ -67,4 +67,31 @@ final class FarmStudioEngineTests: XCTestCase {
         XCTAssertLessThan(first.inventoryCompliance, 100)
         XCTAssertFalse(first.issues.isEmpty)
     }
+    func testAIResponseCreatesPreviewWithoutApplyingIt() {
+        let layout = FarmLayout(name: "Test", style: "Nature", width: 4, height: 4, items: [
+            PlacedItem(inventoryName: "Fence", category: .path, x: 0, y: 0),
+            PlacedItem(inventoryName: "Oak", category: .tree, x: 1, y: 0)
+        ])
+        let response = FarmAICommandResponse(
+            action: .removeCategory,
+            category: .path,
+            explanation: "Remove the fence items",
+            provider: "gemini"
+        )
+        let preview = FarmStudioEngine.preview(aiResponse: response, layout: layout)
+        XCTAssertEqual(preview?.affectedCount, 1)
+        XCTAssertEqual(layout.items.count, 2)
+    }
+
+    func testUnsupportedAIResponseDoesNotCreatePreview() {
+        let layout = FarmLayout(name: "Test", style: "Nature", width: 4, height: 4, items: [])
+        let response = FarmAICommandResponse(
+            action: .unsupported,
+            category: nil,
+            explanation: "This feature is not supported yet",
+            provider: "groq"
+        )
+        XCTAssertNil(FarmStudioEngine.preview(aiResponse: response, layout: layout))
+    }
+
 }
