@@ -506,8 +506,11 @@ struct FarmStudioView: View {
                     }
                 }
             } else {
-                ContentUnavailableView("No farm layout", systemImage: "square.grid.3x3",
-                                       description: Text("Generate a layout or open the Farm Editor first."))
+                VStack(spacing: 10) {
+                    Image(systemName: "square.grid.3x3").font(.largeTitle)
+                    Text("No farm layout").font(.headline)
+                    Text("Generate a layout or open the Farm Editor first.").font(.caption).foregroundStyle(.secondary)
+                }
             }
         }
         .navigationTitle("Advanced Studio")
