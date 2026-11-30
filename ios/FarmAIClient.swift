@@ -65,7 +65,7 @@ enum FarmAIClient {
     static let endpoint = URL(string: "https://haider-farm-design-ai.haider-sabba.workers.dev/v1/design/interpret")!
 
     static func health() async throws -> FarmAIHealthResponse {
-        let url = endpoint.deletingLastPathComponent().appendingPathComponent("health")
+        let url = URL(string: "https://haider-farm-design-ai.haider-sabba.workers.dev/health")!
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.timeoutInterval = 15
