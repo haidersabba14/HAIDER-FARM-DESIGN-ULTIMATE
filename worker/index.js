@@ -86,25 +86,20 @@ async function callGemini(env, prompt, signal) {
   return parseModelJSON(data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("\n"));
 }
 
-async function callGroq(env, prompt, signal) {
-  const model = env.GROQ_MODEL || "openai/gpt-oss-120b";
-  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + env.GROQ_API_KEY },
-    signal,
-    body: JSON.stringify({
-      model,
-      temperature: 0.1,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: "Return only valid JSON with action, category, explanation. Obey the allowed actions and categories in the user prompt." },
-        { role: "user", content: prompt },
-      ],
-    }),
+async function callWorkersAI(env, prompt) {
+  if (!env.AI) throw new Error("Workers AI binding is not configured");
+  const model = env.WORKERS_AI_MODEL || "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+  const result = await env.AI.run(model, {
+    messages: [
+      { role: "system", content: "Return only valid JSON with action, category, explanation. Obey the allowed actions and categories in the user prompt." },
+      { role: "user", content: prompt },
+    ],
+    temperature: 0.1,
+    response_format: { type: "json_object" },
+    max_tokens: 400,
   });
-  if (!response.ok) throw new Error("Groq request failed (" + response.status + ")");
-  const data = await response.json();
-  return parseModelJSON(data.choices?.[0]?.message?.content);
+  const output = result?.response ?? result;
+  return typeof output === "string" ? parseModelJSON(output) : output;
 }
 
 export default {
@@ -118,7 +113,7 @@ export default {
         service: "HAIDER FARM DESIGN AI Gateway",
         providers: {
           gemini: Boolean(env.GEMINI_API_KEY),
-          groq: Boolean(env.GROQ_API_KEY),
+          workers_ai: Boolean(env.AI),
           puter: false,
           pollinations: false,
         },
@@ -143,11 +138,11 @@ export default {
     window.count += 1;
     requestWindows.set(clientIP, window);
     if (window.count > 12) return json({ error: "RATE_LIMITED", message: "Too many requests. Wait one minute and retry." }, 429, headers);
-    if (!env.GEMINI_API_KEY && !env.GROQ_API_KEY) {
-      return json({ error: "AI_NOT_CONFIGURED", message: "Enable the Workers AI binding or add a provider secret." }, 503, headers);
+    if (!env.GEMINI_API_KEY && !env.AI) {
+      return json({ error: "AI_NOT_CONFIGURED", message: "Enable the Cloudflare Workers AI binding or add GEMINI_API_KEY." }, 503, headers);
     }
     const prompt = buildPrompt(input);
-    const requested = ["gemini", "groq"].includes(input.provider) ? input.provider : "auto";
+    const requested = ["gemini", "workers_ai"].includes(input.provider) ? input.provider : "auto";
     if (requested === "gemini" && !env.GEMINI_API_KEY) {
       return json({ error: "PROVIDER_NOT_CONFIGURED", message: "Add GEMINI_API_KEY as a Worker secret or choose automatic fallback." }, 503, headers);
     }
@@ -165,10 +160,10 @@ export default {
           return json({ ...result, provider: "gemini" }, 200, headers);
         } catch (error) { errors.push(String(error.message || error)); }
       }
-      if (provider === "groq" && env.GROQ_API_KEY) {
+      if (provider === "workers_ai" && env.AI) {
         try {
-          const result = validateResult(await callGroq(env, prompt, request.signal));
-          return json({ ...result, provider: "groq" }, 200, headers);
+          const result = validateResult(await callWorkersAI(env, prompt));
+          return json({ ...result, provider: "workers_ai" }, 200, headers);
         } catch (error) { errors.push(String(error.message || error)); }
       }
     }
