@@ -146,11 +146,11 @@ export default {
     if (requested === "gemini" && !env.GEMINI_API_KEY) {
       return json({ error: "PROVIDER_NOT_CONFIGURED", message: "Add GEMINI_API_KEY as a Worker secret or choose automatic fallback." }, 503, headers);
     }
-    if (requested === "groq" && !env.GROQ_API_KEY) {
-      return json({ error: "PROVIDER_NOT_CONFIGURED", message: "Add GROQ_API_KEY as a Worker secret or choose automatic fallback." }, 503, headers);
+    if (requested === "workers_ai" && !env.AI) {
+      return json({ error: "PROVIDER_NOT_CONFIGURED", message: "Enable the Workers AI binding named AI." }, 503, headers);
     }
     const providers = requested === "auto"
-      ? ["gemini", "groq"]
+      ? ["gemini", "workers_ai"]
       : [requested];
     const errors = [];
     for (const provider of providers) {
