@@ -34,7 +34,7 @@ Independent planning and design companion for Hay Day. Not affiliated with, endo
 - Health check: `GET /health`
 - Safe command interpreter: `POST /v1/design/interpret`
 - Source: `worker/index.js`
-- Default models: Gemini `gemini-3.5-flash-lite` and Groq `openai/gpt-oss-120b`; both can be overridden with optional Worker variables `GEMINI_MODEL` and `GROQ_MODEL`.
+- Default providers: Gemini `gemini-3.5-flash-lite` with Cloudflare Workers AI fallback `@cf/meta/llama-3.3-70b-instruct-fp8-fast`. The fallback model can be overridden with the optional Worker variable `WORKERS_AI_MODEL`.
 - The Worker validates model output against a strict action/category allow-list. It never executes arbitrary model code and does not store prompts or inventory.
 - A basic per-isolate request throttle is enabled. It is a best-effort throttle, not a durable distributed rate limiter.
 
@@ -48,7 +48,7 @@ The iOS app calls the Cloudflare Worker. To activate a provider, create your own
 
 1. Open **Workers & Pages** and select `haider-farm-design-ai`.
 2. Open **Settings → Variables and Secrets**.
-3. Add `GEMINI_API_KEY` with a key created in Google AI Studio, or `GROQ_API_KEY` with a key created in Groq Console.
+3. Enable the Workers AI binding named `AI` in the Worker settings. Optionally add `GEMINI_API_KEY` with a key created in Google AI Studio for Gemini as the preferred provider.
 4. Save and redeploy/restart the Worker if the dashboard requests it.
 5. Open `/health` and confirm at least one provider reports `true`.
 
@@ -58,7 +58,7 @@ Provider registration:
 - Google AI Studio: https://aistudio.google.com/
 - Groq Console: https://console.groq.com/
 
-The Worker is deployed, but no third-party provider secret was supplied or copied from another user's public code. Until you add your own Gemini or Groq secret, native iOS AI requests return `AI_NOT_CONFIGURED`. The website's Puter option is separate and does not depend on those secrets.
+The Worker is deployed, but no third-party provider secret was supplied or copied from another user's public code. Until the Workers AI binding is enabled, native iOS AI requests return `AI_NOT_CONFIGURED` unless you have configured the optional Gemini secret. The website's Puter option is separate and does not depend on those secrets.
 
 Pollinations is not enabled. Its current API documentation requires a secret key or a user-authorized Pollinations Pay flow for generation requests; an old "no auth" entry in a free-API list should not be treated as current credentials.
 
